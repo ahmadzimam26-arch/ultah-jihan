@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Special Gift For You</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #0f0c1b; font-family: 'Segoe UI', sans-serif; overflow: hidden; color: #fff; height: 100vh; }
+
+        /* --- LAYAR 0: TOMBOL MULAI --- */
+        #layar-mulai {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0a0512; display: flex; justify-content: center; align-items: center;
+            z-index: 5000; transition: opacity 0.8s ease;
+        }
+        #btn-mulai {
+            padding: 15px 40px; font-size: 1.2rem; font-weight: bold; color: #fff;
+            background: linear-gradient(45deg, #ff007f, #ff6b6b);
+            border: none; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 0, 127, 0.5);
+            animation: pulseBtn 1.5s infinite alternate;
+            transition: transform 0.3s ease;
+        }
+        #btn-mulai:hover { transform: scale(1.1); }
+        @keyframes pulseBtn { 0% { box-shadow: 0 5px 20px rgba(255, 0, 127, 0.4); } 100% { box-shadow: 0 5px 30px rgba(255, 0, 127, 0.8); } }
+
+        /* --- LAYAR 1: LOADING --- */
+        #layar-loading {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0a0512; display: none; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 2000;
+        }
+        .circle-loader { width: 150px; height: 150px; border: 4px solid rgba(255,255,255,0.1); border-left-color: #ff007f; border-radius: 50%; animation: spin 2s linear infinite; box-shadow: 0 0 20px #ff007f; position: absolute; }
+        .loader-container { width: 150px; height: 150px; display: flex; justify-content: center; align-items: center; position: relative; }
+        .percentage { font-size: 1.5rem; font-weight: bold; text-shadow: 0 0 10px #ff007f; }
+        .progress-container { width: 250px; height: 8px; background: #2a2a2a; border-radius: 5px; margin-top: 30px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ff007f, #ff6b6b); transition: width 0.3s ease; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* --- EFEK KILAT CAHAYA PUTIH (FLASH) --- */
+        #flash-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: #ffffff; z-index: 4000; opacity: 0; pointer-events: none; 
+        }
+        .flash-animation { animation: flashEffect 2.5s forwards ease-in-out; }
+        @keyframes flashEffect { 
+            0% { opacity: 0; } 
+            40% { opacity: 1; } 
+            100% { opacity: 0; } 
+        }
+
+        /* --- LAYAR 2: HALAMAN UTAMA --- */
+        #layar-utama {
+            position: relative; width: 100%; height: 100%; display: none;
+            flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; animation: fadeIn 2s forwards;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        /* CANVAS UNTUK BUNGA & KEMBANG API */
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
+
+        /* FOTO MELAYANG */
+        .photo-floating { position: absolute; width: 140px; height: 170px; background: #fff; padding: 10px; padding-bottom: 40px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); opacity: 0.8; pointer-events: none; border-radius: 4px; z-index: 5;}
+        .photo-placeholder { width: 100%; height: 100%; background: #ccc; display: flex; justify-content: center; align-items: center; color: #333; font-size: 0.8rem; font-weight: bold; text-align: center;}
+        .p1 { left: 10%; top: 20%; transform: rotate(-10deg); animation: floatY1 4s infinite alternate ease-in-out; }
+        .p2 { right: 10%; top: 30%; transform: rotate(10deg); animation: floatY2 5s infinite alternate-reverse ease-in-out; }
+        @keyframes floatY1 { from { transform: translateY(0) rotate(-10deg); } to { transform: translateY(-20px) rotate(-5deg); } }
+        @keyframes floatY2 { from { transform: translateY(0) rotate(10deg); } to { transform: translateY(-20px) rotate(5deg); } }
+
+        /* KADO & KUE */
+        .stage { position: relative; width: 300px; height: 350px; display: flex; justify-content: center; align-items: center; z-index: 50; }
+        
+        .gift-container { 
+            position: absolute; cursor: pointer; 
+            transition: all 1.5s cubic-bezier(0.25, 0.8, 0.25, 1); 
+            display: flex; flex-direction: column; align-items: center; 
+        }
+        .gift-icon { font-size: 100px; animation: bounce 3s infinite ease-in-out; }
+        @keyframes bounce { 40% { transform: translateY(-15px); } 60% { transform: translateY(-7px); } }
+        
+        .gift-container.opened { 
+            opacity: 0; transform: translateY(80px) scale(0.6); pointer-events: none; 
+        }
+
+        .cake-container { 
+            position: absolute; display: flex; flex-direction: column; align-items: center; 
+            opacity: 0; transform: translateY(100px) scale(0.5); 
+            transition: all 2s cubic-bezier(0.25, 0.8, 0.25, 1); 
+            pointer-events: none; 
+        }
+        .cake-container.show { 
+            opacity: 1; transform: translateY(-20px) scale(1); pointer-events: auto; 
+        }
+        
+        .cake { font-size: 120px; position: relative; line-height: 1; }
+        .candle { position: absolute; top: -25px; left: 50%; transform: translateX(-50%); font-size: 30px; }
+        .flame { display: none; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 25px; animation: flicker 0.15s infinite alternate; }
+        @keyframes flicker { 100% { transform: translateX(-50%) scale(1.1); text-shadow: 0 0 10px orange; } }
+
+        .btn-oval { margin-top: 20px; padding: 12px 35px; border-radius: 50px; border: none; background: linear-gradient(45deg, #ff007f, #ff6b6b); color: white; font-weight: bold; cursor: pointer; opacity: 0; transition: 0.8s ease; box-shadow: 0 5px 15px rgba(255, 0, 127, 0.4); }
+        .btn-oval:hover { transform: scale(1.05); }
+        .cake-container.show .btn-oval { opacity: 1; transition-delay: 1.5s; }
+        
+        .birthday-words { display: none; max-width: 500px; text-align: center; margin-top: -70px; animation: fadeInUp 2.5s forwards ease-out; z-index: 60; padding: 0 20px;}
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <audio id="lagu-romantis" loop>
+    <source src="masakini.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="suara-ledakan" preload="auto">
+    <source src="kembangapi.mp3" type="audio/mpeg">
+</audio>
+
+    <div id="layar-mulai">
+        <button id="btn-mulai" onclick="mulaiKejutan()">Buka Pesan Ini 💌</button>
+    </div>
+
+    <div id="layar-loading">
+        <div class="loader-container">
+            <div class="circle-loader"></div>
+            <div class="percentage" id="load-digit">0%</div>
+        </div>
+        <div class="progress-container"><div class="progress-bar" id="progress-bar"></div></div>
+        <p style="margin-top:15px; color:#ffb7d2; letter-spacing: 2px;">MENYIAPKAN KEJUTAN...</p>
+    </div>
+
+    <div id="flash-overlay"></div>
+
+    <div id="layar-utama">
+        <canvas id="mesin-animasi"></canvas>
+        
+        <div class="photo-floating p1">
+    <img src="foto1.jpeg" style="width:100%; height:120%; object-fit:cover;">
+</div>
+<div class="photo-floating p2">
+    <img src="foto2.jpeg" style="width:100%; height:120%; object-fit:cover;">
+</div>
+
+        <div class="stage">
+            <div class="gift-container" id="gift-box" onclick="bukaKado()">
+                <div class="gift-icon">🎁</div>
+                <p id="gift-text" style="color: #ffb7d2; margin-top: 10px; transition: opacity 0.5s;">Klik kadonya sayang...</p>
+            </div>
+            <div class="cake-container" id="cake-content">
+                <div class="cake"><span class="candle">🕯️</span><span class="flame" id="lilin-flame">🔥</span>🎂</div>
+                <button class="btn-oval" id="action-btn" onclick="nyalakanLilin()">Nyalakan Lilinnya ✨</button>
+            </div>
+        </div>
+
+        <div class="birthday-words" id="ucapan">
+            <h2 style="color: #ff007f; margin-bottom: 10px;">Selamat Ulang Tahun! ❤️</h2>
+            <p>Selamattt ulangg tahunnn cintaaaaa, maaf yaa akuu cumaa bisaa ngasiii webb iniii soalnya akuu ngga tauu bisa ngasi apaa ke kamuu selainn kayaa ginii... sekalii lagiii Happy birthday cintakuuuu!!!!! Selamat bertambah usia dan selamat membuka lembaran baru yang lebih indahhhh. Aku berharap tahun iniiii membawa banyak keberkahannn, kesuksesannn, dan kedamaiannn untukmuuuu. Semoga kita bisa terus bertumbuh bersama, saling menguatkan, dan melangkah lebih jauh lagi ke depan. Tetaplah menjadi pribadi yang rendah hati dan penyayang seperti yang aku kenal. Nikmati hari istimewamu ini, ya. trussss habiss iniii mauu nggaaa akuu ajakk jalannn jalannn kaloo mauu bilangg ke akuu yaaaa begitupun sebaliknya kalo ngga mau kamu juga bilangg okeee????</p>
+        </div>
+    </div>
+
+    <script>
+        const layarMulai = document.getElementById("layar-mulai");
+        const layarLoading = document.getElementById("layar-loading");
+        const layarUtama = document.getElementById("layar-utama");
+        const lagu = document.getElementById("lagu-romantis");
+        const flashOverlay = document.getElementById("flash-overlay");
+
+        // --- SISTEM MULAI & LOADING ---
+        function mulaiKejutan() {
+            lagu.play().catch(e => console.log("Lagu diblokir:", e));
+            
+            layarMulai.style.opacity = "0";
+            setTimeout(() => {
+                layarMulai.style.display = "none";
+                layarLoading.style.display = "flex";
+                jalankanLoading();
+            }, 800); 
+        }
+
+        function jalankanLoading() {
+            let count = 0;
+            const interval = setInterval(() => {
+                count++; 
+                document.getElementById("load-digit").innerText = count + "%";
+                document.getElementById("progress-bar").style.width = count + "%";
+                
+                if (count >= 100) {
+                    clearInterval(interval);
+                    flashOverlay.classList.add("flash-animation");
+                    
+                    setTimeout(() => {
+                        layarLoading.style.display = "none";
+                        layarUtama.style.display = "flex";
+                        initCanvas(); 
+                    }, 1000); 
+                }
+            }, 80); 
+        }
+
+        // --- SISTEM MESIN ANIMASI (CANVAS RINGAN ANTI-LAG) ---
+        let canvas, ctx;
+        let bungaParticles = [];
+        let apiParticles = [];
+        let kembangApiAktif = false;
+
+        function initCanvas() {
+            canvas = document.getElementById("mesin-animasi");
+            ctx = canvas.getContext("2d");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+            renderFrame();
+        }
+
+        function luncurkanBunga() {
+            const emojis = ['🌸', '🌺', '🌼', '✨'];
+            // Jumlah dikurangi jadi 40 dan posisi Y disebar agar tidak me-render bersamaan di satu titik
+            for(let i=0; i<80; i++) {
+                bungaParticles.push({
+                    char: emojis[Math.floor(Math.random() * emojis.length)],
+                    x: Math.random() * (canvas.width * 0.4) - 20, 
+                    y: canvas.height + 20 + (Math.random() * 300), // Menyebar secara vertikal
+                    vx: Math.random() * 2 + 1, 
+                    vy: -(Math.random() * 4 + 2), 
+                    size: Math.random() * 20 + 15
+                });
+            }
+        }
+
+     function luncurkanKembangApi() {
+    let x = Math.random() * canvas.width;
+    let y = Math.random() * (canvas.height * 0.4); 
+    let colors = ['#ff007f', '#00f0ff', '#00ff87', '#ffff00', '#ffffff'];
+    let color = colors[Math.floor(Math.random() * colors.length)];
+
+    // 1. Ambil elemen audio
+    const sound = document.getElementById("suara-ledakan");
+    
+    // 2. Putar dari awal
+    sound.currentTime = 0; 
+    sound.play().catch(e => console.log("Ledakan diblokir:", e));
+
+    // 3. FORCE STOP: Hentikan tepat setelah 3 detik
+    setTimeout(() => {
+        sound.pause();
+        sound.currentTime = 0; // Reset ke awal agar siap dipakai lagi
+    }, 3000); // 3000 milidetik = 3 detik
+
+    // 4. Logika partikel kembang api
+    for (let i = 0; i < 40; i++) {
+        let angle = Math.random() * Math.PI * 2;
+        let speed = Math.random() * 5 + 2;
+        apiParticles.push({
+            x: x, y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1, color: color
+        });
+    }
+}
+
+        function renderFrame() {
+            // Hapus layar di setiap frame
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Render Bunga (Dioptimalkan, tanpa rotasi rumit)
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            for (let i = bungaParticles.length - 1; i >= 0; i--) {
+                let b = bungaParticles[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                
+                ctx.font = b.size + "px Arial";
+                ctx.fillText(b.char, b.x, b.y);
+
+                if (b.y < -50 || b.x > canvas.width + 50) {
+                    bungaParticles.splice(i, 1);
+                }
+            }
+
+            // 2. Render Kembang Api (Dioptimalkan, tanpa shadowBlur yang berat)
+            if (kembangApiAktif) {
+                for (let i = apiParticles.length - 1; i >= 0; i--) {
+                    let p = apiParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.05; 
+                    p.alpha -= 0.015; 
+                    
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath(); 
+                    ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    if (p.alpha <= 0) apiParticles.splice(i, 1);
+                }
+                ctx.globalAlpha = 1; // Reset alpha
+            }
+
+            requestAnimationFrame(renderFrame);
+        }
+
+        // --- INTERAKSI KADO ---
+        function bukaKado() {
+            document.getElementById("gift-text").style.opacity = "0";
+            document.getElementById("gift-box").classList.add("opened");
+            document.getElementById("cake-content").classList.add("show");
+            
+            luncurkanBunga();
+        }
+
+        function nyalakanLilin() {
+            document.getElementById("lilin-flame").style.display = "block";
+            document.getElementById("ucapan").style.display = "block";
+            
+            const btnAction = document.getElementById("action-btn");
+            btnAction.style.opacity = "0";
+            setTimeout(() => { btnAction.style.display = "none"; }, 800);
+            
+            kembangApiAktif = true;
+            setInterval(luncurkanKembangApi, 1000); 
+        }
+    </script>
+</body>
+</html>
